@@ -1,0 +1,684 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>One-File Classroom · Lesson 1: FizzBuzz</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: #faf7f2; color: #2b2a28;
+    max-width: 980px; margin: 0 auto; padding: 20px 16px 40px;
+    line-height: 1.5;
+  }
+  header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px; }
+  header h1 { font-size: 17px; font-weight: 650; color: #6b6459; }
+  header .session { font-size: 13px; color: #97907f; }
+  .box { background: #fff; border: 2px solid #d8d2c7; border-radius: 12px; }
+
+  .recap { border-style: dashed; border-color: #b9aed6; background: #f7f4fd; padding: 14px 18px; margin-bottom: 12px; }
+  .recap b { display: block; margin-bottom: 4px; }
+  .recap .note { margin-top: 6px; font-size: 14px; color: #5c5470; }
+
+  .steps { display: flex; gap: 8px; padding: 10px; margin-bottom: 12px; }
+  .step { flex: 1; border: 2px solid #d8d2c7; border-radius: 9px; padding: 7px 10px; font-size: 13.5px;
+          text-align: center; background: #fff; cursor: default; user-select: none; }
+  .step.done { background: #eaf5ee; border-color: #9ecdaf; color: #2e7d4f; cursor: pointer; }
+  .step.now  { border-color: #2b2a28; border-width: 3px; font-weight: 700; }
+  .step.todo { color: #b5afa3; border-style: dotted; }
+
+  .work { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 12px; }
+  @media (max-width: 760px) { .work { grid-template-columns: 1fr; } }
+  .pane { padding: 14px 16px; }
+  .instruction { font-size: 15.5px; margin-bottom: 10px; }
+  .instruction .starterNote { font-size: 13px; color: #97907f; }
+  textarea.code {
+    width: 100%; height: 240px; resize: vertical;
+    font-family: ui-monospace, "Cascadia Code", Menlo, Consolas, monospace;
+    font-size: 15px; line-height: 1.6;
+    border: 2px solid #d8d2c7; border-radius: 9px; padding: 10px; background: #fffdf9;
+  }
+  textarea.code:focus { outline: 2px solid #b9aed6; }
+  .run {
+    display: block; width: 100%; margin-top: 10px; padding: 13px;
+    font-size: 18px; font-weight: 750; color: #fff; background: #2e7d4f;
+    border: none; border-radius: 10px; cursor: pointer;
+  }
+  .run:hover { background: #256a42; }
+  pre.output {
+    font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 14px; line-height: 1.65;
+    border: 2px dashed #d8d2c7; border-radius: 9px; padding: 10px; min-height: 140px;
+    white-space: pre-wrap; overflow-x: auto; color: #46423b; background: #fffdf9;
+  }
+  .celebrate { margin-top: 10px; padding: 10px 14px; border-radius: 9px; background: #eaf5ee;
+               border: 2px solid #9ecdaf; color: #205c39; font-weight: 600; font-size: 15px; }
+  .hintCard { margin-top: 10px; padding: 11px 14px; border-radius: 9px; background: #fff6e5;
+              border: 2px solid #e8c98a; border-left-width: 7px; font-size: 14.5px; }
+  details.scary { margin-top: 8px; font-size: 13px; color: #97907f; }
+  details.scary pre { margin-top: 6px; font-family: ui-monospace, monospace; font-size: 12.5px;
+                      color: #8a4b4b; white-space: pre-wrap; }
+
+  .noticeBar { padding: 9px 14px; margin-bottom: 12px; border-radius: 9px; background: #fdeaea;
+               border: 2px solid #e0a3a3; color: #7c3a3a; font-size: 14px; }
+
+  table.selftest { border-collapse: collapse; width: 100%; font-size: 14px; }
+  table.selftest td, table.selftest th { border: 1px solid #d8d2c7; padding: 6px 10px; text-align: left; }
+  table.selftest .ok { color: #2e7d4f; font-weight: 700; }
+  table.selftest .bad { color: #a33; font-weight: 700; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+  <header>
+    <h1>One-File Classroom · Lesson 1: FizzBuzz</h1>
+    <span class="session" id="sessionLabel"></span>
+  </header>
+
+  <div id="saveNotice" class="noticeBar hidden"></div>
+  <div id="recap" class="box recap"></div>
+  <div id="steps" class="steps"></div>
+
+  <main class="work">
+    <section class="box pane">
+      <div class="instruction" id="instruction"></div>
+      <textarea id="editor" class="code" spellcheck="false" autocomplete="off"></textarea>
+      <button id="runBtn" class="run">▶ Run my code</button>
+    </section>
+    <section class="box pane">
+      <div class="instruction"><b>What happened:</b></div>
+      <pre id="output" class="output"></pre>
+      <div id="celebrate" class="celebrate hidden"></div>
+      <div id="hintCard" class="hintCard hidden"></div>
+      <details id="scary" class="scary hidden">
+        <summary>show the scary version</summary>
+        <pre id="scaryText"></pre>
+      </details>
+    </section>
+  </main>
+
+  <div id="selftestView" class="hidden"></div>
+
+<script>
+"use strict";
+/* ================================================================== PURE-START
+   DOM-free logic. Everything between PURE-START and PURE-END is exercised by
+   the ?selftest harness in-browser and can be extracted and run under Node.
+   =========================================================================== */
+
+const SCHEMA_VERSION = 1;
+const N_LINES = 15;
+const STORAGE_KEY = "one-file-classroom.v1";
+const SELFTEST_KEY = "one-file-classroom.selftest"; // isolated: selftest never touches STORAGE_KEY
+const SESSION_GAP_MS = 30 * 60 * 1000;
+
+const STEPS = [
+  { title: "1. Make it count",
+    instruction: "Make the computer print the numbers 1 to 15, one per line, using a loop.",
+    why: "the numbers should count 1, 2, 3… each on its own line.",
+    starter: '// Your first program!\n// console.log("hi") prints hi.\n// Now make a loop that prints 1 to 15.\n' },
+  { title: "2. “Fizz” on threes",
+    instruction: "When a number is divisible by 3, print Fizz instead of the number. Change your loop.",
+    why: "what should happen when the number is divisible by 3?" },
+  { title: "3. “Buzz” on fives",
+    instruction: "When a number is divisible by 5, print Buzz instead. Threes still say Fizz.",
+    why: "what about numbers divisible by 5?" },
+  { title: "4. FizzBuzz!",
+    instruction: "When a number is divisible by BOTH 3 and 5, print FizzBuzz.",
+    why: "what happens when a number is divisible by both 3 and 5?" },
+];
+
+/* Answer key (eng review 5A): ONE reference generator, never hand-typed arrays.
+   Step 3 returns an array of accepted answers at 15 — the ambiguity there is
+   the teaching moment that motivates step 4, not a failure. */
+function expectedLines(step, n = N_LINES) {
+  const out = [];
+  for (let i = 1; i <= n; i++) {
+    const three = i % 3 === 0, five = i % 5 === 0;
+    if (step === 1) out.push(String(i));
+    else if (step === 2) out.push(three ? "Fizz" : String(i));
+    else if (step === 3) out.push(three && five ? ["Fizz", "Buzz", "FizzBuzz"]
+                                 : five ? "Buzz" : three ? "Fizz" : String(i));
+    else out.push(three && five ? "FizzBuzz" : three ? "Fizz" : five ? "Buzz" : String(i));
+  }
+  return out;
+}
+
+function check(step, outputLines) {
+  const expected = expectedLines(step);
+  const lines = outputLines.map(l => String(l).replace(/\s+$/, ""));
+  const matches = (exp, got) => Array.isArray(exp) ? exp.includes(got) : exp === got;
+  const show = exp => Array.isArray(exp) ? exp[0] : exp;
+  const why = STEPS[step - 1].why;
+  for (let i = 0; i < Math.min(lines.length, expected.length); i++) {
+    if (!matches(expected[i], lines[i])) {
+      return { pass: false,
+        hint: `On line ${i + 1} I expected “${show(expected[i])}” but got “${lines[i]}” — ${why}` };
+    }
+  }
+  if (lines.length < expected.length) {
+    return { pass: false,
+      hint: `I was still waiting for line ${lines.length + 1} — your loop stopped early. It should reach ${N_LINES}.` };
+  }
+  if (lines.length > expected.length) {
+    return { pass: false,
+      hint: `I expected ${N_LINES} lines but got ${lines.length} — where do the extras come from?` };
+  }
+  return { pass: true };
+}
+
+/* Worker shim (eng review 4A): MUST stay ONE physical line, so error line
+   numbers from the worker are learner's line + SHIM_LINES exactly. */
+const SHIM = 'const __lines=[];const console={log:(...a)=>{__lines.push(a.map(String).join(" "))}};';
+const SHIM_LINES = 1;
+function learnerLine(lineno) { return Math.max(1, lineno - SHIM_LINES); }
+function buildWorkerSource(code) {
+  return SHIM + "\n" + code + "\n;postMessage({ok:true,lines:__lines});";
+}
+
+/* Lint (design doc): assignment-in-condition shows the = vs === hint and
+   SKIPS the run (a skipped run is not a run, so nothing is saved — 9B). */
+function lintAssignment(code) {
+  const re = /if\s*\([^)]*[^=!<>]=(?!=)/;
+  const m = re.exec(code);
+  if (!m) return null;
+  const eqIdx = m.index + m[0].length - 1;
+  const line = code.slice(0, eqIdx).split("\n").length;
+  return { line };
+}
+
+/* Kind errors: match on error NAME first with tolerant message patterns,
+   generic kind fallback last. Raw text goes behind the mentor toggle only. */
+function kindError(rawMessage) {
+  const msg = String(rawMessage || "");
+  const nameMatch = /(SyntaxError|ReferenceError|TypeError|RangeError)/.exec(msg);
+  const name = nameMatch ? nameMatch[1] : "";
+  if (name === "ReferenceError") {
+    const m = /([A-Za-z_$][\w$]*) is not defined/.exec(msg);
+    const word = m && m[1];
+    if (word && /^cons/i.test(word) && word !== "console") {
+      return `Almost — the command is spelled console.log (you wrote “${word}”).`;
+    }
+    if (word) return `I don't know the word “${word}” — is it maybe a typo?`;
+  }
+  if (name === "SyntaxError") {
+    return "Something is unbalanced or incomplete — count your { } and ( ): every opener needs a closer.";
+  }
+  if (name === "TypeError") {
+    return "You asked something to do a job it doesn't know how to do — let's look at that line together.";
+  }
+  return "Something went wrong that I don't recognize — let's look at it together.";
+}
+
+/* ---- State (eng review 2A: defensive by spec; 9B: written on Run only) ---- */
+function freshState() {
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    currentStep: 1,
+    completed: [],
+    codeByStep: { 1: STEPS[0].starter },
+    seeded: { 1: true },
+    lastHint: null,          // {step, text} — a pass clears it (D14)
+    lastSaved: null,
+    sessions: [],            // [{start, firstPassingRun}] — local-only measurement (D16)
+  };
+}
+
+function loadState(storage, key) {
+  try {
+    const raw = storage.getItem(key);
+    if (!raw) return { state: freshState(), fresh: true };
+    const s = JSON.parse(raw);
+    if (!s || s.schemaVersion !== SCHEMA_VERSION) return { state: freshState(), fresh: true };
+    return { state: s, fresh: false };
+  } catch (_) {
+    return { state: freshState(), fresh: true };
+  }
+}
+
+function saveState(storage, key, state) {
+  try {
+    state.lastSaved = Date.now();
+    storage.setItem(key, JSON.stringify(state));
+    return { ok: true };
+  } catch (_) {
+    return { ok: false };
+  }
+}
+
+/* A "session" begins on load when there is no prior save or the last save is
+   older than 30 minutes. Lives in memory until the first Run persists it (9B). */
+function beginSessionIfNew(state, now) {
+  if (!state.sessions.length || !state.lastSaved || now - state.lastSaved > SESSION_GAP_MS) {
+    state.sessions.push({ start: now, firstPassingRun: null });
+  }
+  return state;
+}
+
+function stampFirstPass(state, now) {
+  const sess = state.sessions[state.sessions.length - 1];
+  if (sess && sess.firstPassingRun == null) sess.firstPassingRun = now;
+}
+
+/* Navigation reducer. Sticky completion: a failing re-run never revokes
+   checkmarks or re-locks steps. Seed persistence (D14): step N's seed is
+   written as part of step N−1's passing-run save, exactly once. */
+function applyRunResult(state, step, result, code) {
+  state.codeByStep[step] = code;
+  if (result.pass) {
+    if (!state.completed.includes(step)) state.completed.push(step);
+    if (state.lastHint && state.lastHint.step === step) state.lastHint = null;
+    if (step === state.currentStep && step < STEPS.length) {
+      const next = step + 1;
+      state.currentStep = next;
+      if (!state.seeded[next]) {
+        state.seeded[next] = true;
+        state.codeByStep[next] = code;
+      }
+    }
+  } else {
+    state.lastHint = { step, text: result.hint };
+  }
+  return state;
+}
+
+function lessonComplete(state) { return state.completed.length >= STEPS.length; }
+
+/* ---- Selftest suite (eng review 7A + D13). Storage-touching cases receive an
+   ISOLATED storage/key pair — the live STORAGE_KEY is untouchable from here. */
+function makeTests(storage, key) {
+  const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const litStep1 = ["1","2","3","4","5","6","7","8","9","10","11","12","13","14","15"];
+  const litStep2 = ["1","2","Fizz","4","5","Fizz","7","8","Fizz","10","11","Fizz","13","14","Fizz"];
+  const litStep4 = ["1","2","Fizz","4","Buzz","Fizz","7","8","Fizz","Buzz","11","Fizz","13","14","FizzBuzz"];
+  const throwingStorage = { getItem: () => null, setItem: () => { throw new Error("QuotaExceededError"); } };
+  const passStep = (st, n) => applyRunResult(st, n, { pass: true }, "code-" + n);
+
+  return [
+    ["generator: step 1 counts 1–15", () => eq(expectedLines(1), litStep1)],
+    ["generator: step 2 Fizz on threes", () => eq(expectedLines(2), litStep2)],
+    ["generator: step 3 accepts Fizz/Buzz/FizzBuzz at 15", () => {
+      const e = expectedLines(3);
+      return Array.isArray(e[14]) && e[14].includes("Fizz") && e[14].includes("Buzz") && e[14].includes("FizzBuzz");
+    }],
+    ["generator: step 4 canonical FizzBuzz", () => eq(expectedLines(4), litStep4)],
+    ["checker: canonical step-4 output passes", () => check(4, litStep4).pass === true],
+    ["checker: step-3 output with FizzBuzz at 15 passes", () => {
+      const lines = litStep4.slice();
+      return check(3, lines).pass === true;
+    }],
+    ["checker: divergent line names line and expected", () => {
+      const lines = litStep2.slice(); lines[2] = "3";
+      const r = check(2, lines);
+      return !r.pass && r.hint.includes("line 3") && r.hint.includes("Fizz");
+    }],
+    ["checker: short output says stopped early", () => {
+      const r = check(1, litStep1.slice(0, 14));
+      return !r.pass && r.hint.includes("stopped early") && r.hint.includes("line 15");
+    }],
+    ["checker: long output counts the extras", () => {
+      const r = check(1, litStep1.concat(["16"]));
+      return !r.pass && r.hint.includes("expected 15 lines") && r.hint.includes("16");
+    }],
+    ["checker: trailing whitespace is forgiven", () => check(1, litStep1.map(l => l + "  ")).pass === true],
+    ["shim: stays on one physical line (4A)", () => !SHIM.includes("\n") && SHIM_LINES === 1],
+    ["shim: learner line offset corrected", () => learnerLine(5) === 4 && learnerLine(1) === 1],
+    ["kind error: console typo gets spelling hint", () =>
+      kindError("Uncaught ReferenceError: consol is not defined").includes("console.log")],
+    ["kind error: SyntaxError gets unbalanced hint", () =>
+      kindError("SyntaxError: missing ) after condition").includes("unbalanced")],
+    ["kind error: unknown gets generic kind fallback", () =>
+      kindError("WeirdInternalError: blah").includes("recognize")],
+    ["lint: catches if (i % 3 = 0) with line number", () => {
+      const r = lintAssignment('let x = 1;\nif (i % 3 = 0) {\n}');
+      return r !== null && r.line === 2;
+    }],
+    ["lint: leaves === and == alone", () =>
+      lintAssignment("if (i === 3) {}") === null && lintAssignment("if (i == 3) {}") === null &&
+      lintAssignment("if (i >= 3) {}") === null],
+    ["state: save/load round-trip", () => {
+      const st = freshState(); st.currentStep = 2; st.completed = [1];
+      st.lastHint = { step: 2, text: "unicode survives ✓ éü中文" };
+      saveState(storage, key, st);
+      const { state: loaded, fresh } = loadState(storage, key);
+      return !fresh && loaded.currentStep === 2 && loaded.completed.includes(1) &&
+             loaded.lastHint.text === "unicode survives ✓ éü中文";
+    }],
+    ["state: corrupt JSON falls back to first session (2A)", () => {
+      storage.setItem(key, "{{{not json");
+      return loadState(storage, key).fresh === true;
+    }],
+    ["state: wrong schemaVersion falls back (2A)", () => {
+      storage.setItem(key, JSON.stringify({ schemaVersion: 99 }));
+      return loadState(storage, key).fresh === true;
+    }],
+    ["state: save failure reports ok:false (2A)", () =>
+      saveState(throwingStorage, key, freshState()).ok === false],
+    ["nav: pass advances and seeds next step once", () => {
+      const st = passStep(freshState(), 1);
+      return st.currentStep === 2 && st.completed.includes(1) &&
+             st.codeByStep[2] === "code-1" && st.seeded[2] === true;
+    }],
+    ["nav: seed happens exactly once (D14)", () => {
+      const st = passStep(freshState(), 1);
+      st.codeByStep[2] = "my edits";
+      applyRunResult(st, 1, { pass: true }, "re-run of 1");
+      return st.codeByStep[2] === "my edits";
+    }],
+    ["nav: sticky completion on failing re-run", () => {
+      const st = passStep(freshState(), 1);
+      applyRunResult(st, 1, { pass: false, hint: "h" }, "broken");
+      return st.completed.includes(1) && st.currentStep === 2 && st.lastHint.step === 1;
+    }],
+    ["nav: pass clears the stored hint (D14)", () => {
+      const st = freshState();
+      applyRunResult(st, 1, { pass: false, hint: "stuck" }, "c");
+      applyRunResult(st, 1, { pass: true }, "c2");
+      return st.lastHint === null;
+    }],
+    ["nav: lesson complete after all four pass", () => {
+      let st = freshState();
+      [1, 2, 3, 4].forEach(n => { st = passStep(st, n); });
+      return lessonComplete(st) === true && st.currentStep === 4;
+    }],
+    ["session: new session begins after 30-min gap", () => {
+      const st = freshState();
+      beginSessionIfNew(st, 1000);
+      st.lastSaved = 1000;
+      beginSessionIfNew(st, 1000 + SESSION_GAP_MS + 1);
+      return st.sessions.length === 2;
+    }],
+    ["session: same sitting does not double-count", () => {
+      const st = freshState();
+      beginSessionIfNew(st, 1000);
+      st.lastSaved = 2000;
+      beginSessionIfNew(st, 3000);
+      return st.sessions.length === 1;
+    }],
+  ];
+}
+
+/* ================================================================== PURE-END */
+
+/* ---------------------------- App wiring (DOM) ---------------------------- */
+/*
+            learner clicks "Run my code"
+                        │
+                        ▼
+        lint: assignment-in-condition regex
+            │ match                │ no match
+            ▼                      ▼
+   "= vs ===" hint,      terminate any in-flight
+   run SKIPPED           worker (8A, last-click-wins)
+                                   │
+                                   ▼
+                    new Worker(blob: 1-line shim + learner code)
+                 ┌─────────────────┼──────────────────┐
+                 ▼                 ▼                  ▼
+          ~2s watchdog       error event        output posted back
+          terminate +        kind map +         check(outputLines)
+          kind message       lineno − offset     │ pass    │ fail
+                                                 ▼         ▼
+                                       SAVE (9B: the only save point)
+*/
+(function main() {
+  const $ = id => document.getElementById(id);
+  const params = new URLSearchParams(location.search);
+
+  /* ---------- selftest mode: isolated key, cleaned up after (D13) ---------- */
+  if (params.has("selftest")) {
+    document.body.querySelectorAll("body > *:not(#selftestView)").forEach(el => el.classList.add("hidden"));
+    const view = $("selftestView");
+    view.classList.remove("hidden");
+    const rows = [];
+    let passCount = 0;
+    let tests;
+    try {
+      tests = makeTests(localStorage, SELFTEST_KEY);
+      for (const [name, fn] of tests) {
+        let ok = false, err = "";
+        try { ok = fn() === true; } catch (e) { err = String(e && e.message || e); }
+        if (ok) passCount++;
+        rows.push({ name, ok, err });
+      }
+    } finally {
+      try { localStorage.removeItem(SELFTEST_KEY); } catch (_) {}
+    }
+    const h = document.createElement("h2");
+    h.textContent = `Selftest: ${passCount}/${rows.length} passed ${passCount === rows.length ? "✅" : "❌"}`;
+    h.style.marginBottom = "12px";
+    const table = document.createElement("table");
+    table.className = "selftest";
+    for (const r of rows) {
+      const tr = document.createElement("tr");
+      const td1 = document.createElement("td");
+      td1.textContent = r.ok ? "PASS" : "FAIL";
+      td1.className = r.ok ? "ok" : "bad";
+      const td2 = document.createElement("td");
+      td2.textContent = r.name + (r.err ? ` — ${r.err}` : "");
+      tr.append(td1, td2);
+      table.append(tr);
+    }
+    view.append(h, table);
+    document.title = `Selftest ${passCount}/${rows.length}`;
+    return;
+  }
+
+  /* ------------------------------ lesson mode ------------------------------ */
+  const loaded = loadState(localStorage, STORAGE_KEY);
+  let state = loaded.state;
+  let firstEver = loaded.fresh;
+  beginSessionIfNew(state, Date.now());
+  let viewStep = state.currentStep;
+
+  const editor = $("editor"), output = $("output");
+  const hintCard = $("hintCard"), celebrate = $("celebrate"), scary = $("scary"), scaryText = $("scaryText");
+
+  function showSaveNotice(text) {
+    const el = $("saveNotice");
+    el.textContent = text;
+    el.classList.remove("hidden");
+  }
+
+  function persistNow() {
+    const r = saveState(localStorage, STORAGE_KEY, state);
+    if (!r.ok) showSaveNotice("⚠️ I can't save progress in this browser mode — nothing will be remembered next time. (Try a normal, non-private window.)");
+    return r.ok;
+  }
+
+  function renderRecap() {
+    const el = $("recap");
+    el.textContent = "";
+    const b = document.createElement("b");
+    if (firstEver) {
+      b.textContent = "First session! 👋";
+      el.append(b, document.createTextNode("Today: teach the computer to count. Step 1 is ready when you are."));
+      return;
+    }
+    if (lessonComplete(state)) {
+      b.textContent = "Lesson 1 complete! 🎉";
+      el.append(b, document.createTextNode("You wrote FizzBuzz, start to finish. Revisit any step below, or bask."));
+    } else {
+      const when = state.lastSaved ? new Date(state.lastSaved).toLocaleDateString(undefined, { weekday: "long" }) : "last time";
+      b.textContent = `Welcome back 👋 Last time (${when}):`;
+      const doneTitles = state.completed.slice().sort().map(n => STEPS[n - 1].title).join(", ");
+      let text = doneTitles ? `You finished ${doneTitles}. ` : "You were just getting started. ";
+      text += `Today: ${STEPS[state.currentStep - 1].title}.`;
+      el.append(b, document.createTextNode(text));
+      if (state.lastHint) {
+        const d = document.createElement("div");
+        d.className = "note";
+        d.textContent = `🤔 Where you left off: ${state.lastHint.text}`;
+        el.append(d);
+      }
+    }
+  }
+
+  function renderSteps() {
+    const strip = $("steps");
+    strip.textContent = "";
+    STEPS.forEach((s, i) => {
+      const n = i + 1;
+      const div = document.createElement("div");
+      const done = state.completed.includes(n);
+      const unlocked = done || n === state.currentStep;
+      div.className = "step " + (done ? "done" : n === state.currentStep ? "now" : "todo");
+      if (n === viewStep) div.style.outline = "3px solid #b9aed6";
+      div.textContent = done ? s.title + " ✓" : s.title;
+      if (unlocked) {
+        div.style.cursor = "pointer";
+        div.addEventListener("click", () => switchToStep(n));
+      }
+      strip.append(div);
+    });
+    $("sessionLabel").textContent = `session ${Math.max(1, state.sessions.length)}`;
+  }
+
+  function renderInstruction() {
+    const el = $("instruction");
+    el.textContent = "";
+    const b = document.createElement("b");
+    b.textContent = `Step ${viewStep}: `;
+    el.append(b, document.createTextNode(STEPS[viewStep - 1].instruction));
+    if (viewStep === 1 && !state.completed.includes(1)) {
+      const d = document.createElement("div");
+      d.className = "starterNote";
+      d.textContent = "Lines starting with // are notes for humans — the computer skips them.";
+      el.append(d);
+    }
+  }
+
+  function switchToStep(n) {
+    state.codeByStep[viewStep] = editor.value; // in-memory only; persisted on next Run (9B)
+    viewStep = n;
+    editor.value = state.codeByStep[n] || "";
+    clearFeedback();
+    renderSteps();
+    renderInstruction();
+  }
+
+  function clearFeedback() {
+    hintCard.classList.add("hidden");
+    celebrate.classList.add("hidden");
+    scary.classList.add("hidden");
+    output.textContent = "";
+  }
+
+  function showHint(text) {
+    hintCard.textContent = "🤔 " + text;
+    hintCard.classList.remove("hidden");
+  }
+
+  function showScary(raw) {
+    scaryText.textContent = raw;
+    scary.classList.remove("hidden");
+    scary.open = false;
+  }
+
+  /* ------------------------------- run pipeline ------------------------------- */
+  let currentWorker = null, watchdog = null, currentUrl = null;
+
+  function disposeRun() {
+    if (watchdog) { clearTimeout(watchdog); watchdog = null; }
+    if (currentUrl) { URL.revokeObjectURL(currentUrl); currentUrl = null; }
+    currentWorker = null;
+  }
+
+  function runCode() {
+    const code = editor.value;
+    clearFeedback();
+
+    const lint = lintAssignment(code);
+    if (lint) {
+      showHint(`On line ${lint.line} you wrote = (which sets a value). To ask “are these equal?” use ===. I didn't run your code — fix that first, then Run again.`);
+      return; // skipped run: nothing saved (9B)
+    }
+
+    if (currentWorker) { currentWorker.terminate(); disposeRun(); } // 8A last-click-wins
+
+    output.textContent = "running…";
+    const blob = new Blob([buildWorkerSource(code)], { type: "text/javascript" });
+    currentUrl = URL.createObjectURL(blob);
+    const w = new Worker(currentUrl);
+    currentWorker = w;
+
+    watchdog = setTimeout(() => {
+      if (currentWorker !== w) return;
+      w.terminate();
+      disposeRun();
+      output.textContent = "(I stopped the program after 2 seconds)";
+      const hint = "Your loop never stops — what would make it stop? Check the middle part of your for loop.";
+      showHint(hint);
+      finishRun({ pass: false, hint }, code);
+    }, 2000);
+
+    w.onmessage = e => {
+      if (currentWorker !== w) return;
+      if (!(e.data && e.data.ok === true && Array.isArray(e.data.lines))) return;
+      disposeRun();
+      onRunOutput(e.data.lines, code);
+    };
+
+    w.onerror = e => {
+      if (currentWorker !== w) return;
+      e.preventDefault();
+      w.terminate();
+      disposeRun();
+      const kind = kindError(e.message);
+      const lineInfo = e.lineno > SHIM_LINES ? ` (look at line ${learnerLine(e.lineno)})` : "";
+      output.textContent = "(the program stopped before printing anything)";
+      showHint(kind + lineInfo);
+      showScary(`${e.message}\n@ blob line ${e.lineno} → your line ${learnerLine(e.lineno)}`);
+      finishRun({ pass: false, hint: kind }, code);
+    };
+  }
+
+  function onRunOutput(lines, code) {
+    output.textContent = lines.length ? lines.join("\n") : "(no output — nothing was printed)";
+    const result = check(viewStep, lines);
+    if (result.pass) {
+      const already = state.completed.includes(viewStep);
+      const advancing = viewStep === state.currentStep && viewStep < STEPS.length;
+      celebrate.textContent =
+        viewStep === 4 ? "🏆 You just wrote FizzBuzz. That's a real program — interviewers ask people for this one."
+        : already ? `✅ Step ${viewStep} still passes. Nice.`
+        : `✅ Step ${viewStep} passed! ${advancing ? "On to the next one —" : ""}`;
+      celebrate.classList.remove("hidden");
+      stampFirstPass(state, Date.now());
+    } else {
+      showHint(result.hint);
+    }
+    finishRun(result, code);
+    if (result.pass && state.currentStep !== viewStep) {
+      // auto-advance moved currentStep forward; follow it in the UI
+      switchToStep(state.currentStep);
+      output.textContent = lines.join("\n");
+      celebrate.classList.remove("hidden");
+    }
+  }
+
+  function finishRun(result, code) {
+    applyRunResult(state, viewStep, result, code);
+    persistNow(); // 9B: the only save point
+    renderSteps();
+  }
+
+  /* --------------------------------- boot --------------------------------- */
+  function initUi() {
+    viewStep = state.currentStep;
+    editor.value = state.codeByStep[viewStep] || "";
+    clearFeedback();
+    output.textContent = "(your program's output shows up here)";
+    renderRecap();
+    renderSteps();
+    renderInstruction();
+  }
+
+  $("runBtn").addEventListener("click", runCode);
+
+  initUi();
+})();
+</script>
+</body>
+</html>
